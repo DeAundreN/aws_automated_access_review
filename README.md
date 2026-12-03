@@ -50,15 +50,19 @@ What I did on top of it:
 - Packaged the results as redacted, dated audit evidence
 
 ## Control mapping
-| Control | PCI DSS 4.0.1 | SOC 2 | NIST 800-53 |
-|---|---|---|---|
-| Periodic review of user accounts and access | 7.2.4 | CC6.2, CC6.3 | AC-2 |
-| Audit logs enabled for all users | 10.2.1 | CC7.2 | AU-2, AU-12 |
-| Audit log integrity (file validation) | 10.3.4 | CC7.2 | AU-9 |
-| Strong authentication settings | 8.3.6 | CC6.1 | IA-5 |
+Checked against the requirement text and testing procedures in PCI DSS v4.0.1 (June 2024). "Supports" means the tool produces evidence for part of the requirement; the gap column says what an assessor would still ask for.
+
+| What the tool checks | PCI DSS v4.0.1 | Fit | Gap to close | SOC 2 | NIST 800-53 |
+|---|---|---|---|---|---|
+| Recurring review of IAM users, keys and permissions (every 30 days) | 7.2.4 | Supports | 7.2.4 also requires that inappropriate access is addressed and that management acknowledges access remains appropriate. The report is the review evidence; a manager sign-off on each report is still needed. | CC6.2, CC6.3 | AC-2 |
+| Overly broad IAM permissions; external access found by IAM Access Analyzer | 7.2.2, 7.2.5 | Supports | Findings show where least privilege is not met; access still has to be tied to job function (users) or system need (application and system accounts). | CC6.1, CC6.3 | AC-6 |
+| Multi-region CloudTrail trail enabled | 10.2.1, 10.2.1.2 | Meets, for the AWS control plane | CloudTrail records AWS API activity, including administrative actions. Operating system, database and application logs on in-scope systems need their own logging. | CC7.2 | AU-2, AU-12 |
+| CloudTrail log file validation enabled | 10.3.4 | Partial | Validation produces digest files that prove whether logs changed, but 10.3.4 requires that changes generate alerts. Closing it needs scheduled validation with alerting. | CC7.2 | AU-9 |
+| Account password policy | 8.3.6 | Meets, if configured to the minimum | 8.3.6 requires at least 12 characters with both numeric and alphabetic characters. Applies to console passwords for user accounts. | CC6.1 | IA-5(1) |
+| Access key older than 90 days | 8.3.9, 8.6.3 (closest) | Related | No PCI requirement names AWS access keys. The closest are periodic changes of single-factor credentials (8.3.9) and of application/system account credentials (8.6.3). The tool cites CIS 1.4. | CC6.1 | IA-5(1) |
 
 ## How an assessor would use this
-Each run produces a dated report showing what was checked, what was found and what changed. That's recurring evidence for 7.2.4 instead of a one-time screenshot, and it shows the review actually happened on schedule.
+Each run produces a dated report showing what was checked, what was found and what changed. That's recurring evidence for 7.2.4 instead of a one-time screenshot, and it shows the review happened on schedule. Paired with a manager's sign-off on each report, it covers the review, remediation and acknowledgment elements of 7.2.4.
 
 ## Known issues and lessons learned
 - **Region:** the scripts default to us-east-1. My stack runs in us-east-2, so every command needs `--region us-east-2`.
@@ -74,6 +78,8 @@ Each run produces a dated report showing what was checked, what was found and wh
 Cost: about $1/month (author's estimate).
 
 ## What I'd build next
+- Manager sign-off on each report (closes the acknowledgment element of 7.2.4)
+- Scheduled CloudTrail log validation with an alert on failure (closes 10.3.4)
+- Store logs and reports in S3 with Object Lock so they can't be altered (10.3.2, 10.5.1)
 - Map every finding to its PCI DSS requirement directly in the CSV
-- Store reports in S3 with Object Lock so evidence can't be altered
 - Track findings over time to show continuous compliance
