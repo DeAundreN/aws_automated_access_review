@@ -1,0 +1,31 @@
+digraph G {
+  rankdir=LR; bgcolor="white"; pad=0.4; nodesep=0.35; ranksep=0.6;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, color="#5b6b7a", fillcolor="#f4f6f8", penwidth=1.2, margin="0.18,0.1"];
+  edge [color="#5b6b7a", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+  label="Automated AWS Access Review  ·  us-east-2  ·  deployed with CloudFormation (stack: aws-access-review)";
+  labelloc=b; fontname="Helvetica"; fontsize=11; fontcolor="#5b6b7a";
+
+  eb [label="Amazon EventBridge\nevery 30 days", fillcolor="#fff4e5", color="#d9822b"];
+  manual [label="run_report.sh\n(on demand)", fillcolor="#ffffff", style="rounded,dashed"];
+  lam [label="AWS Lambda\naccess review function", fillcolor="#fff4e5", color="#d9822b", penwidth=1.8];
+
+  subgraph cluster_checks {
+    label="Checks"; fontname="Helvetica"; fontsize=11; fontcolor="#5b6b7a"; style="rounded,dashed"; color="#b7c2cc";
+    iam [label="IAM\nkeys, MFA, permissions"];
+    ct  [label="CloudTrail\ntrail + log validation"];
+    aa  [label="IAM Access Analyzer\nexternal exposure"];
+    sh  [label="Security Hub\nhigh/critical findings"];
+    scp [label="SCPs\n(n/a: single account)", fontcolor="#8a96a3", style="rounded,dashed,filled"];
+  }
+
+  s3  [label="Amazon S3\ntimestamped CSV report", fillcolor="#e8f4ea", color="#3d8b4f"];
+  br  [label="Amazon Bedrock\nClaude Haiku 4.5 summary", fillcolor="#eef0fb", color="#5563c1"];
+  ses [label="Amazon SES\nemail + CSV attachment", fillcolor="#e8f4ea", color="#3d8b4f"];
+  me  [label="Reviewer inbox\n= audit evidence\n(PCI 7.2.4, 10.2.1, 10.3.4)", shape=note, fillcolor="#ffffff"];
+
+  eb -> lam; manual -> lam [style=dashed];
+  lam -> iam; lam -> ct; lam -> aa; lam -> sh; lam -> scp [style=dashed, color="#b7c2cc"];
+  iam -> s3 [style=invis]; 
+  lam -> s3 [label="findings"]; lam -> br [label="findings"]; br -> ses [label="summary"]; s3 -> ses [label="CSV"]; ses -> me;
+  {rank=same; s3; br}
+}

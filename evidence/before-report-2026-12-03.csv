@@ -1,0 +1,7 @@
+id,category,severity,resource_type,resource_id,description,recommendation,compliance,detection_date
+IAM-002-AKIA…356FV,IAM,Medium,IAM Access Key,John/AKIA…356FV,Access key AKIA…356FV for user John is 162 days old,Rotate access keys at least every 90 days,"CIS 1.4, AWS Well-Architected",2026-12-03T20:13:23.957192
+IAM-006,IAM,High,IAM Password Policy,account-password-policy,No IAM password policy is set for the account,Configure a strong password policy,"CIS 1.5-1.11, AWS Well-Architected",2026-12-03T20:13:24.158361
+SCP-ERROR,SCP,Medium,Organizations Service,error,Error analyzing SCPs: An error occurred (AWSOrganizationsNotInUseException) when calling the DescribeOrganization operation: Your account is not a member of an organization.,Check Lambda execution role permissions for Organizations ReadOnly access,N/A,2026-12-03T20:13:24.260074
+SECHUB-POSITIVE-001,SecurityHub,Informational,AWS Security Hub,none,No high/critical IAM-related findings detected,Continue monitoring Security Hub findings,AWS Well-Architected,2026-12-03T20:13:25.082384
+AA-001,Access Analyzer,Medium,IAM Access Analyzer,none,No IAM Access Analyzer is configured for this account,Enable IAM Access Analyzer to detect resources that are shared externally,AWS Well-Architected,2026-12-03T20:13:25.154516
+CT-NOT-ENABLED,CloudTrail,High,AWS CloudTrail,none,CloudTrail is not enabled in this account,Enable CloudTrail to track API activity across your AWS account,AWS Well-Architected,2026-12-03T20:13:25.218237

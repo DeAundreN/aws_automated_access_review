@@ -1,0 +1,5 @@
+id,category,severity,resource_type,resource_id,description,recommendation,compliance,detection_date
+SCP-ERROR,SCP,Medium,Organizations Service,error,Error analyzing SCPs: An error occurred (AWSOrganizationsNotInUseException) when calling the DescribeOrganization operation: Your account is not a member of an organization.,Check Lambda execution role permissions for Organizations ReadOnly access,N/A,2026-12-03T21:11:19.279106
+SECHUB-POSITIVE-001,SecurityHub,Informational,AWS Security Hub,none,No high/critical IAM-related findings detected,Continue monitoring Security Hub findings,AWS Well-Architected,2026-12-03T21:11:20.049404
+AA-POSITIVE-access-review,Access Analyzer,Informational,IAM Access Analyzer,access-review,No external access findings detected by IAM Access Analyzer,Continue monitoring with IAM Access Analyzer,AWS Well-Architected,2026-12-03T21:11:20.182433
+CT-POSITIVE-001,CloudTrail,Informational,AWS CloudTrail,account,CloudTrail is properly configured,Continue monitoring CloudTrail configuration,AWS Well-Architected,2026-12-03T21:11:20.385173
