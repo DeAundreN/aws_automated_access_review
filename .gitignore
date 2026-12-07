@@ -1,0 +1,6 @@
+# Access review output: may name real users. Copy a redacted run to evidence/ instead.
+reports/
+
+# Python bytecode
+__pycache__/
+*.pyc

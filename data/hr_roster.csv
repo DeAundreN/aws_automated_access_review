@@ -1,0 +1,9 @@
+employee_id,name,email,department,title,manager,status,termination_date,aws_username,github_username
+E1001,Avery Lindqvist,avery.lindqvist@example.com,Infrastructure,Director of Infrastructure,,active,,,
+E1002,Marcus Okafor,marcus.okafor@example.com,Security,Cloud Security Engineer,Avery Lindqvist,active,,,
+E1003,Jordan Blake,jordan.blake@example.com,Finance,Accounts Payable Analyst,Dana Whitfield,terminated,2026-11-14,test-terminated-user,
+E1004,Priya Raman,priya.raman@example.com,Marketing,Marketing Coordinator,Leo Castellano,active,,test-overprivileged,
+E1005,Dana Whitfield,dana.whitfield@example.com,Finance,Finance Manager,Avery Lindqvist,active,,,
+E1006,Leo Castellano,leo.castellano@example.com,Marketing,Marketing Director,Avery Lindqvist,active,,,
+E1007,Sofia Brennan,sofia.brennan@example.com,Engineering,Site Reliability Engineer,Avery Lindqvist,active,,,
+E1008,Riley Moreau,riley.moreau@example.com,Customer Support,Support Specialist,Dana Whitfield,terminated,2026-09-30,,

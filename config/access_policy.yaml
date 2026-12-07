@@ -1,0 +1,35 @@
+# Access policy: which job functions justify admin access.
+#
+# PCI DSS v4.0.1 7.2.1 and 7.2.2 say access must be based on job classification
+# and function, with the least privilege needed. The review flags any admin
+# account whose HR title or department is not listed below for that system.
+#
+# Matching is exact and ignores capitals. Edit this file to change the rules;
+# no code changes are needed.
+
+# Days without a sign-in or access key use before an account counts as
+# inactive (PCI DSS 8.2.6 says 90).
+inactivity_days: 90
+
+admin_access:
+  aws:
+    allowed_titles:
+      - Director of Infrastructure
+      - Cloud Security Engineer
+      - Site Reliability Engineer
+    allowed_departments: []
+  github:
+    allowed_titles:
+      - Director of Infrastructure
+      - Engineering Manager
+      - Site Reliability Engineer
+    allowed_departments: []
+
+# AWS managed policies that count as admin. Any policy (managed, customer
+# managed or inline, on the user or one of its groups) that allows every
+# action on every resource ("*" on "*") also counts.
+#
+# Consider adding IAMFullAccess: a user who can edit IAM can grant themselves
+# anything, so it is admin in practice.
+aws_admin_policies:
+  - AdministratorAccess

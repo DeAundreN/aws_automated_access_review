@@ -40,6 +40,57 @@ Fixes I made:
 
 Evidence: see [`evidence/`](evidence/) (redacted).
 
+## HR-reconciled access review and reviewer sign-off
+The scheduled Lambda finds misconfigurations, but it can't say whether each person *should* have their access. This local CLI answers that: it reconciles every IAM user against an HR roster and produces the sign-off packet a manager completes for PCI DSS 7.2.4.
+
+**What it does**
+1. Collects every IAM user with read-only calls: groups, attached and inline policies, admin access (`AdministratorAccess` or any policy allowing `*` on `*`), console password, MFA, access key age and last use, and the `owner` tag. GitHub org members are collected too when `--github-org` is given, through the signed-in `gh` CLI, so no token is stored.
+2. Matches each account to `data/hr_roster.csv` (fictional people) by username.
+3. Flags exceptions:
+
+| Exception | Severity | PCI DSS v4.0.1 |
+|---|---|---|
+| Terminated user still has access | High | 8.2.5, 7.2.4 |
+| Admin access not justified by job function (rules in `config/access_policy.yaml`) | High | 7.2.1, 7.2.2 |
+| Console user without MFA | High | 8.4.1 |
+| Account with no owner: no HR match and no owner tag | Medium | 8.2.1, 8.2.2 |
+| Inactive 90+ days | Medium | 8.2.6 |
+
+4. Writes to `reports/<date>/`: `exceptions.csv`, `signoff_packet_<system>.md` and `.pdf` (every account with access level and HR status, exceptions, a Keep / Remove / Modify decision column with justification, and the attestation block with reviewer name, title, signature and date), and `summary.md`. Account IDs and access key IDs are masked in every file.
+
+**Run it**
+```bash
+pip install -r requirements.txt
+python -m access_review run --region us-east-2 --profile default \
+  --hr data/hr_roster.csv --out reports/2026-12-06/
+# optional: --github-org <org>   --period-start YYYY-MM-DD   --no-pdf
+```
+`reports/` is git-ignored because it names real users. A redacted run is in [`evidence/access-review-2026-12-06/`](evidence/access-review-2026-12-06/).
+
+**Seeded test results**
+
+`scripts/seed_test_users.sh` creates three IAM users with no password and no access keys, under the path `/access-review-test/` and tagged `purpose=access-review-test`. `scripts/cleanup_test_users.sh` deletes only users with both markers. All three were caught:
+
+| Test user | Setup | Exception raised |
+|---|---|---|
+| `test-terminated-user` | Roster: terminated 2026-11-14 | Terminated user still has access (High) |
+| `test-overprivileged` | `AdministratorAccess`; roster: Marketing Coordinator | Admin access not justified by job function (High) |
+| `test-orphan` | Not in roster, no owner tag | Account with no owner (Medium) |
+
+**Sample output** (`summary.md`, 2026-12-06)
+
+| Exception | Severity | PCI DSS | AWS IAM |
+|---|---|---|---|
+| Terminated user still has access | High | 8.2.5, 7.2.4 | 1 |
+| Admin access not justified by job function | High | 7.2.1, 7.2.2 | 1 |
+| Console user without MFA | High | 8.4.1 | 0 |
+| Account with no owner | Medium | 8.2.1, 8.2.2 | 3 |
+| Inactive 90+ days | Medium | 8.2.6 | 0 |
+
+Two of the three ownerless accounts are my real IAM users, `John` and `BruceWayne`: the roster is fictional, so no one is on record as owning them. That is the finding an assessor would raise, and the fix is an `owner` tag or an HR record, not a code change.
+
+**Tests:** `python -m pytest tests/unit/review_tool` runs 54 offline tests (moto and recorded fixtures), including one per exception rule, with no AWS calls.
+
 ## Credit, and what I added
 This project starts from AJ Yawn's open-source [aws_automated_access_review](https://github.com/ajy0127/aws_automated_access_review), a lab from the GRC Engineering Club. His original README is kept in [`docs/ORIGINAL_README.md`](docs/ORIGINAL_README.md).
 
@@ -54,11 +105,14 @@ Checked against the requirement text and testing procedures in PCI DSS v4.0.1 (J
 
 | What the tool checks | PCI DSS v4.0.1 | Fit | Gap to close | SOC 2 | NIST 800-53 |
 |---|---|---|---|---|---|
-| Recurring review of IAM users, keys and permissions (every 30 days) | 7.2.4 | Supports | 7.2.4 also requires that inappropriate access is addressed and that management acknowledges access remains appropriate. The report is the review evidence; a manager sign-off on each report is still needed. | CC6.2, CC6.3 | AC-2 |
-| Overly broad IAM permissions; external access found by IAM Access Analyzer | 7.2.2, 7.2.5 | Supports | Findings show where least privilege is not met; access still has to be tied to job function (users) or system need (application and system accounts). | CC6.1, CC6.3 | AC-6 |
+| Recurring review of IAM users, keys and permissions; HR-reconciled access review with exceptions, recommended actions and a sign-off packet | 7.2.4 | Supports | The tool now covers the review, remediation tracking (each exception with a recommended action and a Keep / Remove / Modify decision) and the record for management's acknowledgment (the attestation block). The packet in `evidence/` is unsigned: a manager's signature is the last step before this row reads "Meets". | CC6.2, CC6.3 | AC-2 |
+| Overly broad IAM permissions; external access found by IAM Access Analyzer; admin access compared with HR job function | 7.2.1, 7.2.2, 7.2.5 | Supports | Admin access is now checked against each person's job function using `config/access_policy.yaml`. Non-admin permissions are listed for the reviewer but not judged, and application and system accounts (7.2.5) still need a documented system need. | CC6.1, CC6.3 | AC-6 |
 | Multi-region CloudTrail trail enabled | 10.2.1, 10.2.1.2 | Meets, for the AWS control plane | CloudTrail records AWS API activity, including administrative actions. Operating system, database and application logs on in-scope systems need their own logging. | CC7.2 | AU-2, AU-12 |
 | CloudTrail log file validation enabled | 10.3.4 | Partial | Validation produces digest files that prove whether logs changed, but 10.3.4 requires that changes generate alerts. Closing it needs scheduled validation with alerting. | CC7.2 | AU-9 |
 | Account password policy | 8.3.6 | Meets, if configured to the minimum | 8.3.6 requires at least 12 characters with both numeric and alphabetic characters. Applies to console passwords for user accounts. | CC6.1 | IA-5(1) |
+| Terminated users who still have an account (HR roster vs. IAM) | 8.2.5 | Supports | 8.2.5 requires access to be revoked immediately at termination. A periodic review detects what offboarding missed; immediate revocation needs an HR-triggered offboarding process. | CC6.2 | AC-2(3), PS-4 |
+| Accounts unused for 90+ days (sign-in or access key) | 8.2.6 | Supports | The tool flags accounts; 8.2.6 requires them to be removed or disabled within 90 days, which is still a manual step after review. | CC6.2 | AC-2(3) |
+| Console users without MFA | 8.4.1 | Supports | Signing in to the AWS console over the internet is "non-console" access in PCI terms. 8.4.1 covers personnel with administrative access; 8.4.2 extends MFA to all access into the CDE. The tool flags every console user without MFA but does not enforce it. | CC6.1 | IA-2(1) |
 | Access key older than 90 days | 8.3.9, 8.6.3 (closest) | Related | No PCI requirement names AWS access keys. The closest are periodic changes of single-factor credentials (8.3.9) and of application/system account credentials (8.6.3). The tool cites CIS 1.4. | CC6.1 | IA-5(1) |
 
 ## How an assessor would use this
@@ -78,8 +132,22 @@ Each run produces a dated report showing what was checked, what was found and wh
 Cost: about $1/month (author's estimate).
 
 ## What I'd build next
-- Manager sign-off on each report (closes the acknowledgment element of 7.2.4)
+- A completed, signed sign-off packet in `evidence/` (moves 7.2.4 from Supports to Meets)
 - Scheduled CloudTrail log validation with an alert on failure (closes 10.3.4)
 - Store logs and reports in S3 with Object Lock so they can't be altered (10.3.2, 10.5.1)
 - Map every finding to its PCI DSS requirement directly in the CSV
 - Track findings over time to show continuous compliance
+
+## What I'd do differently in production
+- **Schedule it.** Run the access review on a schedule (EventBridge and Lambda, like the main report) at least every six months, with the date tracked so a missed review is visible.
+- **Ticket every removal.** Open a ticket for each Remove or Modify decision and link it in the packet, so remediation is tracked to closure rather than noted.
+- **Pull HR data from the HRIS.** Read the roster from Workday, BambooHR or similar through its API instead of a CSV export, so terminations show up without anyone remembering to export.
+- **Add identity provider connectors.** Okta and Google Workspace hold most real sign-ins; reviewing them alongside AWS and GitHub covers the accounts people actually use.
+- **Collect signatures electronically.** Route the packet to the right manager for an e-signature and store the signed copy in write-once storage.
+
+## What I learned
+- An HR reconciliation finds problems a configuration scan can't: my own two IAM users have no owner on record, which no AWS setting would ever show.
+- IAM paths and tags make test data safe to clean up. The cleanup script deletes a user only if it has both, so it can't touch a real account.
+- "Admin" has to be defined. `AdministratorAccess` is obvious, but `IAMFullAccess` is admin in practice because it can grant anything, so the definition lives in a config file a reviewer can change.
+- Small details break evidence: AWS keeps `ViewOnlyAccess` under a `job-function/` path, and a UTC timestamp put tomorrow's date on a report generated in the evening.
+- PCI's "non-console access" means network access, so an AWS console sign-in counts. Reading the requirement text matters more than the familiar word.
