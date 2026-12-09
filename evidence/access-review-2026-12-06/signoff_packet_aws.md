@@ -1,5 +1,7 @@
 # User access review sign-off: AWS IAM
 
+> **Status: signed.** This is the blank packet as the tool generated it. The completed copy, with decisions, justifications, the independent review of BruceWayne by John and the signed attestation (2026-12-09), is [`signoff_packet_aws_completed.pdf`](signoff_packet_aws_completed.pdf). Remediation results are in [`../access-review-2026-12-08/`](../access-review-2026-12-08/).
+
 | Item | Value |
 |---|---|
 | System | AWS IAM |

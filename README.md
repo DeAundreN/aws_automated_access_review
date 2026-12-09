@@ -65,7 +65,7 @@ python -m access_review run --region us-east-2 --profile default \
   --hr data/hr_roster.csv --out reports/2026-12-06/
 # optional: --github-org <org>   --period-start YYYY-MM-DD   --no-pdf
 ```
-`reports/` is git-ignored because it names real users. A redacted run is in [`evidence/access-review-2026-12-06/`](evidence/access-review-2026-12-06/).
+`reports/` is git-ignored because it names real users. A redacted run and its signed sign-off packet are in [`evidence/access-review-2026-12-06/`](evidence/access-review-2026-12-06/); the post-remediation rerun (0 exceptions) and its signed packet are in [`evidence/access-review-2026-12-08/`](evidence/access-review-2026-12-08/).
 
 **Seeded test results**
 
@@ -105,7 +105,7 @@ Checked against the requirement text and testing procedures in PCI DSS v4.0.1 (J
 
 | What the tool checks | PCI DSS v4.0.1 | Fit | Gap to close | SOC 2 | NIST 800-53 |
 |---|---|---|---|---|---|
-| Recurring review of IAM users, keys and permissions; HR-reconciled access review with exceptions, recommended actions and a sign-off packet | 7.2.4 | Supports | The tool now covers the review, remediation tracking (each exception with a recommended action and a Keep / Remove / Modify decision) and the record for management's acknowledgment (the attestation block). The packet in `evidence/` is unsigned: a manager's signature is the last step before this row reads "Meets". | CC6.2, CC6.3 | AC-2 |
+| Recurring review of IAM users, keys and permissions; HR-reconciled access review with exceptions, recommended actions and a sign-off packet | 7.2.4 | Meets, for AWS IAM | All three elements are evidenced for the 2026-12-06 review: the review of every account, remediation of each exception (tracked to CloudTrail events and confirmed by a 0-exception rerun on 2026-12-08), and management's signed acknowledgment, with an independent reviewer for the reviewer's own account. Other in-scope systems (GitHub, databases, applications) need the same review, and it must repeat at least every six months. | CC6.2, CC6.3 | AC-2 |
 | Overly broad IAM permissions; external access found by IAM Access Analyzer; admin access compared with HR job function | 7.2.1, 7.2.2, 7.2.5 | Supports | Admin access is now checked against each person's job function using `config/access_policy.yaml`. Non-admin permissions are listed for the reviewer but not judged, and application and system accounts (7.2.5) still need a documented system need. | CC6.1, CC6.3 | AC-6 |
 | Multi-region CloudTrail trail enabled | 10.2.1, 10.2.1.2 | Meets, for the AWS control plane | CloudTrail records AWS API activity, including administrative actions. Operating system, database and application logs on in-scope systems need their own logging. | CC7.2 | AU-2, AU-12 |
 | CloudTrail log file validation enabled | 10.3.4 | Partial | Validation produces digest files that prove whether logs changed, but 10.3.4 requires that changes generate alerts. Closing it needs scheduled validation with alerting. | CC7.2 | AU-9 |
@@ -132,7 +132,7 @@ Each run produces a dated report showing what was checked, what was found and wh
 Cost: about $1/month (author's estimate).
 
 ## What I'd build next
-- A completed, signed sign-off packet in `evidence/` (moves 7.2.4 from Supports to Meets)
+- Count `IAMFullAccess` as admin in `config/access_policy.yaml`, since it can grant any permission
 - Scheduled CloudTrail log validation with an alert on failure (closes 10.3.4)
 - Store logs and reports in S3 with Object Lock so they can't be altered (10.3.2, 10.5.1)
 - Map every finding to its PCI DSS requirement directly in the CSV
